@@ -1,0 +1,7 @@
+name: dev
+base: ubuntu@24.04
+sdks:
+  - name: orca-storage
+    channel: latest/edge
+  - name: project-orca-tools
+  - name: codex

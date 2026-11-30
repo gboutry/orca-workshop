@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process'
 
 const root = resolve(import.meta.dirname, '..')
 const recipe = JSON.parse(await readFile(join(root, 'plugin/recipes/workshop-workspace.json'), 'utf8'))
-const storageSdk = 'try-orca-storage'
+const useStore = process.env.ORCA_STORAGE_SOURCE === 'store'
 function run(command, args, options = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { ...options, stdio: ['pipe', 'pipe', 'pipe'] })
@@ -26,7 +26,7 @@ async function checked(command, args, options) {
 }
 
 test('dedicated recipe runs isolated clones over real SSH and safely removes only its own Workshop', { timeout: 900_000 }, async () => {
-  const parent = join(homedir(), '.cache')
+  const parent = process.env.XDG_CACHE_HOME || join(homedir(), '.cache')
   await mkdir(parent, { recursive: true })
   const fixture = await mkdtemp(join(parent, 'orca-workspace-live-'))
   const source = join(fixture, 'source')
@@ -40,12 +40,16 @@ test('dedicated recipe runs isolated clones over real SSH and safely removes onl
   const lifecycle = (id, phase) => run('sh', ['-c', recipe[phase]], { env: environment(id), input: phase === 'create' ? undefined : JSON.stringify({ schemaVersion: 1, mode: phase, instanceId: id }) })
   let head
   try {
-    await mkdir(join(source, '.workshop'), { recursive: true })
-    const sdkSource = join(fixture, 'storage-sdk')
-    await mkdir(sdkSource)
-    await cp(join(root, 'sdks/orca-storage/sdkcraft.yaml'), join(sdkSource, 'sdkcraft.yaml'))
-    await checked('sdkcraft', ['try', '--platform', 'universal'], { cwd: sdkSource })
-    await writeFile(join(source, '.workshop/dev.yaml'), `name: dev\nbase: ubuntu@24.04\nsdks:\n  - name: ${storageSdk}\n  - name: codex\n`)
+    if (useStore) {
+      await cp(join(root, 'examples/codex/.workshop'), join(source, '.workshop'), { recursive: true })
+    } else {
+      await mkdir(join(source, '.workshop'), { recursive: true })
+      const sdkSource = join(fixture, 'storage-sdk')
+      await mkdir(sdkSource)
+      await cp(join(root, 'sdks/orca-storage/sdkcraft.yaml'), join(sdkSource, 'sdkcraft.yaml'))
+      await checked('sdkcraft', ['try', '--platform', 'universal'], { cwd: sdkSource })
+      await writeFile(join(source, '.workshop/dev.yaml'), 'name: dev\nbase: ubuntu@24.04\nsdks:\n  - name: try-orca-storage\n  - name: codex\n')
+    }
     await writeFile(join(source, 'README.md'), 'committed fixture\n')
     await checked('git', ['init', '-b', 'main', source])
     await checked('git', ['-C', source, 'remote', 'add', 'origin', 'https://example.invalid/orca-workshop/live-fixture.git'])
@@ -76,6 +80,9 @@ test('dedicated recipe runs isolated clones over real SSH and safely removes onl
       assert.ok(output.includes(head))
       assert.match(output, /worktree \/project\n/)
       assert.match(output, /codex-cli /)
+      if (useStore) {
+        await workshop(ids[i], 'exec', '-I', 'dev', '--', 'sh', '-ec', 'command -v make; command -v g++; command -v python3')
+      }
       assert.equal(await workshop(id, 'exec', '-I', 'dev', '--', 'cat', '/project/local-only.txt'), 'local-only commit')
       await workshop(id, 'exec', '-I', 'dev', '--', 'sh', '-c', 'printf "%s\\n" "$1" > /project/README.md', '_', id)
     }

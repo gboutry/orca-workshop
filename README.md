@@ -14,7 +14,8 @@ a new workspace; this integration does not make those launches automatic.
 ## Requirements
 
 - Orca 1.4.261 or later on the local Workshop host.
-- Workshop and its LXD backend installed and working.
+- A Linux host running Workshop with its LXD backend. The plugin has been
+  exercised with Workshop 0.9.9 and 0.9.10 on Linux x86-64.
 - Node.js, `flock`, Git, OpenSSH and `nc` (netcat) on the host.
 - A committed Git project with a network remote Orca can use as its cross-host
   project identity. Repositories without a remote are rejected before launch.
@@ -25,29 +26,29 @@ a new workspace; this integration does not make those launches automatic.
 - The Workshop needs `make`, `g++` and Python 3 for Orca's managed SSH runtime.
   Include these through your toolchain SDK; they are not installed by the recipe.
 
-The storage SDK is maintained under `sdks/orca-storage/`; see its README for
-building, testing and uploading. Once it is published and released, reference
-`orca-storage` in the project's definition. For local package tests, use
-`try-orca-storage` after running `sdkcraft try --platform universal` in
-`sdks/orca-storage/`:
-```yaml
-name: dev
-base: ubuntu@24.04
-sdks:
-  - name: try-orca-storage  # Use orca-storage after publishing.
-  - name: codex
-  # Include a toolchain SDK providing make, g++ and Python 3.
-```
+## Quickstart
 
-The recipe requires the resolved SDK name `orca-storage` and checks its dedicated
-mounts after launch. Store and `sdkcraft try` installations are supported; no
-in-project SDK directory is needed. These mounts provide persistent Orca state;
-Workshop SSH itself does not require an Orca SDK.
+1. From a clean clone of this repository, run `orca-ide plugin install .` and
+   review Orca's approval prompt. Orca can also import the clone as a local
+   folder or install it from a public Git repository URL. For development
+   checkouts with `node_modules`, use the development load command below.
+2. For a project without a Workshop definition, copy
+   [the Codex example's `.workshop` directory](examples/codex/.workshop/) into
+   the project root. It uses Ubuntu 24.04, installs the SSH runtime's build
+   tools, and pulls `orca-storage` from the SDK Store on `latest/edge`.
+   For an existing Workshop definition, add the example's SDK entries and
+   copy the toolchain SDK if your definition lacks these tools.
+3. Ignore `.workshop.lock` in Git and commit the definition and its toolchain
+   files. In Orca's workspace creator, select that commit's branch under
+   **Branch from** and choose **Workshop per workspace** under **Run on →
+   Per-Workspace Environment**.
+4. Open a terminal once the workspace is ready. Check that `pwd` prints
+   `/project` and that Git shows the expected source commit. Sign in to Codex
+   inside the Workshop, then start it from Orca's **New Agent** menu. The
+   agent picker can be unavailable until the workspace has opened.
 
-Orca's new-workspace agent picker can be disabled for a recipe target whose
-agent inventory is unresolved. Create the Workshop-backed workspace first,
-then choose an installed agent from its New Agent menu. Workshop installs the
-agent SDKs in the definition; the storage SDK and recipe do not download agents.
+The recipe checks for the three dedicated `orca-storage` mounts after launch.
+See the [storage SDK guide](sdks/orca-storage/README.md) for local SDK development.
 
 Ignore `.workshop.lock` in Git. The recipe rejects a committed lock before
 launch because copying it would reuse the source project's Workshop identity.
@@ -59,13 +60,6 @@ For a repository-local recipe, use the fields from
 `plugin/recipes/workshop-workspace.json` in `orca.yaml`'s `environmentRecipes`,
 omitting the artifact's `schemaVersion` field. The plugin contributes the same
 recipe without requiring a project-specific `orca.yaml`.
-
-## Install the plugin
-
-Clone this repository. From the clean checkout, run `orca-ide plugin install .`
-and review the access Orca asks you to approve. You can also select the checkout
-when importing a local folder in Orca. If you've already run `npm ci`, use
-the development load command below, which ignores `node_modules`.
 
 ## Launch for local work only
 
@@ -266,6 +260,17 @@ before provider cleanup to exercise teardown ordering. It requires a working
 Workshop/LXD installation and SDKcraft. It does not authenticate an agent or
 exercise Orca's UI. The older `test:integration` is the shared-Git-metadata feasibility experiment;
 it is not the recommended agent architecture.
+
+Run `ORCA_STORAGE_SOURCE=store npm run test:workspace:integration` to exercise
+the quickstart example against the SDK Store. This path needs no SDKcraft
+installation or locally imported storage SDK.
+
+Before tagging a public release, run the checks in
+[`check.yml`](.github/workflows/check.yml). Once the tag is available, use a
+clean Linux host and a fresh Orca profile to install the plugin from its GitHub
+URL and follow the quickstart. Run one authenticated agent turn in `/project`,
+then sleep, wake and delete the workspace. Confirm that Workshop removed the
+instance and that the host checkout is still available.
 
 The plugin's `check` renders its panel fixtures; it does not establish a live
 Orca connection. Full acceptance additionally requires creating a workspace
