@@ -1,0 +1,72 @@
+name: Check Workshop plugin
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+    steps:
+      - name: Check out plugin
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: plugin
+          persist-credentials: false
+
+      - name: Check out Orca's catalog validator
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: stablyai/orca
+          ref: 88880fca7a49a39600008bfbea9bde5e45b84992
+          path: orca
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          package_json_file: orca/package.json
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: orca/pnpm-lock.yaml
+
+      - name: Validate the catalog package
+        working-directory: orca
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm run build:packages
+          pnpm validate:plugin "$GITHUB_WORKSPACE/plugin"
+
+      - name: Install the oldest supported Orca release
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/stablyai/orca/releases/download/v1.4.261/orca-ide_1.4.261_amd64.deb \
+            --output orca.deb
+          printf '%s\n' '86755b4c6e7e25d2ef4aadd5d2508bf52520d15f8ef45fa99e74cec7431e5c1c  orca.deb' |
+            sha256sum --check
+          sudo apt-get update
+          sudo apt-get install -y ./orca.deb
+          orca-ide --version
+          printf 'ORCA_CLI=%s\n' "$(command -v orca-ide)" >> "$GITHUB_ENV"
+          printf 'ORCA_USER_DATA_PATH=%s/orca-check-profile\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+
+      - name: Check generated recipes and run plugin tests
+        working-directory: plugin
+        run: |
+          npm ci --ignore-scripts
+          node scripts/orca-cli.mjs plugin types . --json
+          npm run generate
+          git diff --exit-code -- plugin/recipes
+          npm run typecheck
+          npm test
+          npm run check
