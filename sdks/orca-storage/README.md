@@ -46,21 +46,14 @@ disposable directory, then exercises two Workshops using `try-orca-storage`.
 There is no generated `sdk.yaml` alongside the source; runtime metadata is
 generated inside the package by SDKcraft.
 
-## Upload and consumption
+## Install from the SDK Store
 
-The package was built locally; it has not been uploaded or released. Upload the
-built archive using your SDK Store account:
-
-```sh
-sdkcraft pack --platform universal
-sdkcraft upload ./orca-storage_all.sdk
-```
-
-After you release a revision to a channel, projects can use the Store SDK:
+The SDK is available on `latest/edge`. Add it to the Workshop definition:
 
 ```yaml
 sdks:
   - name: orca-storage
+    channel: latest/edge
   - name: opencode  # Or another coding-agent SDK.
 ```
 
@@ -72,3 +65,10 @@ is not required for Workshop SSH itself.
 Agent selection in Orca's new-workspace recipe composer is a separate Orca
 limitation. Create the Workshop-backed workspace first, then choose an installed
 agent from its New Agent menu. This SDK neither chooses nor downloads the agent.
+
+## Publish a new SDK revision
+
+Pack the SDK with `sdkcraft pack --platform universal`. Use the publisher account
+to upload and release a tested revision. See the [SDK Store publishing guide](
+https://ubuntu.com/workshop/docs/how-to/develop-sdks/publish-an-sdk/) for the
+workflow.

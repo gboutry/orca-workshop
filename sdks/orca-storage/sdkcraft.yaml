@@ -1,6 +1,7 @@
 name: orca-storage
 title: Orca Storage
 version: '0.1.0'
+license: GPL-3.0-only
 summary: Persistent storage for Orca-managed Workshop workspaces
 description: |
   Declares private persistent mounts for Orca's desktop and managed SSH
