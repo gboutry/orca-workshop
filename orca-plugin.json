@@ -1,0 +1,38 @@
+{
+  "manifestVersion": 2,
+  "id": "workshop",
+  "name": "Workshop",
+  "version": "0.1.0",
+  "license": "GPL-3.0-only",
+  "description": "Discover workshops and offer a Workshop execution recipe.",
+  "engines": {
+    "orca": ">=1.4.261"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "plugin/src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "workshop",
+        "title": "Workshop",
+        "icon": "blocks",
+        "entry": "plugin/src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "vmRecipes": [
+      {
+        "path": "plugin/recipes/workshop.json"
+      },
+      {
+        "path": "plugin/recipes/workshop-workspace.json"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "workspace:read"
+    }
+  ]
+}

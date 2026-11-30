@@ -1,0 +1,26 @@
+name: orca-storage
+title: Orca Storage
+version: '0.1.0'
+summary: Persistent storage for Orca-managed Workshop workspaces
+description: |
+  Declares private persistent mounts for Orca's desktop and managed SSH
+  profiles and its default workspace directory. Does not install Orca,
+  start a server, provision workshops, or provide agent credentials.
+build-base: ubuntu@24.04
+platforms:
+  universal:
+    build-on: [amd64, arm64]
+    build-for: [all]
+plugs:
+  orca-config:
+    interface: mount
+    workshop-target: /home/workshop/.config/orca
+    mode: 0o700
+  orca-managed:
+    interface: mount
+    workshop-target: /home/workshop/.orca
+    mode: 0o700
+  orca-workspaces:
+    interface: mount
+    workshop-target: /home/workshop/orca/workspaces
+    mode: 0o700

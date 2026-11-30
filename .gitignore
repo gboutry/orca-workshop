@@ -1,0 +1,4 @@
+node_modules/
+.orca/
+/PLAN.md
+/sdks/orca-storage/*.sdk

@@ -1,0 +1,21 @@
+{
+  "name": "orca-workshop-plugin",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p plugin",
+    "test": "node scripts/orca-cli.mjs plugin test . --json",
+    "test:recipe": "node --test tests/recipe.test.mjs tests/workspace-recipe.test.mjs",
+    "test:integration": "node --test tests/workshop-parallel.integration.mjs",
+    "test:workspace:integration": "node --test tests/workspace-recipe.integration.mjs",
+    "check": "node scripts/orca-cli.mjs plugin check . --json",
+    "generate": "node scripts/generate-recipe.mjs",
+    "probe": "node --experimental-transform-types scripts/probe.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}
